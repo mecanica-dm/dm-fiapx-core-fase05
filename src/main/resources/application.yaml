@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: dm-fiapx-core
+  datasource:
+    url: "jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:core_db}"
+    username: "${DB_USER:admin}"
+    password: "${DB_PASSWORD:admin}"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  servlet:
+    context-path: /api
+
+security:
+  jwt:
+    secret: "${JWT_SECRET}"
+    issuer: dm-fiapx-core
+    expiration: "${JWT_EXPIRATION:PT2H}"

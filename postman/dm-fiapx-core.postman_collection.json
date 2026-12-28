@@ -1,0 +1,18 @@
+{
+  "info": { "name": "FIAP X - Core", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    { "name": "Cadastrar", "request": { "method": "POST", "url": "{{baseUrl}}/auth/register",
+      "header": [ { "key": "Content-Type", "value": "application/json" } ],
+      "body": { "mode": "raw", "raw": "{\"name\":\"Usuário Demo\",\"email\":\"demo@example.com\",\"password\":\"senha-forte\"}" } } },
+    { "name": "Login", "request": { "method": "POST", "url": "{{baseUrl}}/auth/login",
+      "header": [ { "key": "Content-Type", "value": "application/json" } ],
+      "body": { "mode": "raw", "raw": "{\"email\":\"demo@example.com\",\"password\":\"senha-forte\"}" } },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.collectionVariables.set('token', pm.response.json().token);" ] } } ] },
+    { "name": "Meu perfil", "request": { "method": "GET", "url": "{{baseUrl}}/users/me",
+      "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ] } }
+  ]
+}
