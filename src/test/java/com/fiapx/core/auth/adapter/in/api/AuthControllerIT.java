@@ -3,6 +3,7 @@ package com.fiapx.core.auth.adapter.in.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fiapx.core.support.IntegrationTest;
 import com.fiapx.core.user.adapter.out.repository.UserRepository;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -68,7 +69,7 @@ class AuthControllerIT extends IntegrationTest {
         login("ana@example.com", "senha-forte").andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.token_type").value("Bearer"))
-                .andExpect(jsonPath("$.expires_in").value(7200));
+                .andExpect(jsonPath("$.expires_in").value(900));
     }
 
     @Test
@@ -78,6 +79,25 @@ class AuthControllerIT extends IntegrationTest {
 
         login("ana@example.com", "errada").andExpect(status().isUnauthorized());
         login("ninguem@example.com", "senha-forte").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Deve renovar pelo cookie HttpOnly uma única vez e encerrar no logout")
+    void shouldRotateRefreshCookieWhenRefreshing() throws Exception {
+        register("Ana", "ana@example.com", "senha-forte");
+        Cookie first = login("ana@example.com", "senha-forte").andReturn().getResponse().getCookie("refresh_token");
+        assertThat(first.isHttpOnly()).isTrue();
+        assertThat(first.getPath()).isEqualTo("/api/auth");
+
+        Cookie second = mvc.perform(post("/auth/refresh").cookie(first))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andReturn().getResponse().getCookie("refresh_token");
+
+        mvc.perform(post("/auth/logout").cookie(second)).andExpect(status().isNoContent());
+        mvc.perform(post("/auth/refresh").cookie(second)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/auth/refresh").cookie(first)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/auth/refresh")).andExpect(status().isUnauthorized());
     }
 
     private ResultActions register(String name, String email, String password) throws Exception {
